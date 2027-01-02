@@ -305,5 +305,14 @@ class HostFolderPathTest {
         val orphanRepo = index.resolveSessionBucket("/work/orphan-repo", null)
         assertEquals("/work/orphan-repo", orphanRepo.key)
         assertFalse(orphanRepo.isCanonicalOwner)
+
+        // Structural equals/hashCode keep Compose remember caches stable across HostUiState copies.
+        val sameIndex = HostFolderPath.ProjectOwnerIndex.from(
+            listOf(activeA, archivedB, archivedC, archivedD, malformedActive, malformedArchived),
+        )
+        val differentIndex = HostFolderPath.ProjectOwnerIndex.from(listOf(activeA))
+        assertEquals(index, sameIndex)
+        assertEquals(index.hashCode(), sameIndex.hashCode())
+        assertFalse(index == differentIndex)
     }
 }

@@ -1509,4 +1509,24 @@ class HomeProjectsCompletenessTest {
             h.stop()
         }
     }
+
+    @Test
+    fun `shouldDismissArchiveProjectDialog dismisses idle external removal or archive without cancelling in-flight requests`() {
+        val active = Project(path = "/work/app", name = "App")
+        val archived = active.copy(archivedAt = 2_000.0)
+        val archivedVariant = Project(path = "/work/app/", name = "App", archivedAt = 1_500.0)
+
+        // Active project stays open while idle.
+        assertFalse(shouldDismissArchiveProjectDialog(listOf(active), loaded = true, projectPath = "/work/app", working = false))
+        assertFalse(shouldDismissArchiveProjectDialog(listOf(archivedVariant, active), loaded = true, projectPath = "/work/app", working = false))
+
+        // Idle dialog dismisses when project is archived or removed externally after load.
+        assertTrue(shouldDismissArchiveProjectDialog(listOf(archived), loaded = true, projectPath = "/work/app", working = false))
+        assertTrue(shouldDismissArchiveProjectDialog(emptyList(), loaded = true, projectPath = "/work/app", working = false))
+
+        // Pre-load snapshot and in-flight requests stay composed so callbacks/Undo toast run.
+        assertFalse(shouldDismissArchiveProjectDialog(emptyList(), loaded = false, projectPath = "/work/app", working = false))
+        assertFalse(shouldDismissArchiveProjectDialog(listOf(archived), loaded = true, projectPath = "/work/app", working = true))
+        assertFalse(shouldDismissArchiveProjectDialog(emptyList(), loaded = true, projectPath = "/work/app", working = true))
+    }
 }

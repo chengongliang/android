@@ -846,6 +846,26 @@ internal fun sessionSortLabel(sort: SessionSort): String = when (sort) {
 }
 
 /** Confirmation dialog for archiving a project on its host (with Undo toast support). */
+/**
+ * Returns whether an idle [ArchiveProjectConfirmDialog] should auto-dismiss because the target
+ * project was archived or removed externally on the host. Keeps an in-flight archive request
+ * (`working == true`) and pre-load snapshots (`!loaded`) composed.
+ */
+internal fun shouldDismissArchiveProjectDialog(
+    projects: List<Project>,
+    loaded: Boolean,
+    projectPath: String,
+    working: Boolean,
+): Boolean {
+    if (working || !loaded) return false
+    val targetKey = normalizeProjectPathKey(projectPath)
+    val matches = projects.filter {
+        it.path == projectPath || (targetKey.isNotEmpty() && normalizeProjectPathKey(it.path) == targetKey)
+    }
+    val resolved = matches.firstOrNull { it.archivedAt == null } ?: matches.firstOrNull()
+    return resolved == null || resolved.archivedAt != null
+}
+
 @Composable
 internal fun ArchiveProjectConfirmDialog(
     app: AppModel,
@@ -859,18 +879,18 @@ internal fun ArchiveProjectConfirmDialog(
     val hostState by host.state.collectAsState()
     var working by remember { mutableStateOf(false) }
 
-    // If another device/actor archives the project while this confirmation dialog is idle,
-    // dismiss it automatically. Keep an in-flight archive composed so its success callback runs.
-    val archivedExternally = remember(hostState.projects, project.path) {
-        val targetKey = normalizeProjectPathKey(project.path)
-        val matches = hostState.projects.filter {
-            it.path == project.path || (targetKey.isNotEmpty() && normalizeProjectPathKey(it.path) == targetKey)
-        }
-        val resolved = matches.firstOrNull { it.archivedAt == null } ?: matches.firstOrNull()
-        resolved?.archivedAt != null
+    // If another device/actor archives or removes the project while this confirmation dialog is
+    // idle, dismiss it automatically. Keep an in-flight archive composed so its callback runs.
+    val shouldDismiss = remember(hostState.projects, hostState.loaded, project.path, working) {
+        shouldDismissArchiveProjectDialog(
+            projects = hostState.projects,
+            loaded = hostState.loaded,
+            projectPath = project.path,
+            working = working,
+        )
     }
-    LaunchedEffect(archivedExternally, working) {
-        if (archivedExternally && !working) onDismiss()
+    LaunchedEffect(shouldDismiss) {
+        if (shouldDismiss) onDismiss()
     }
 
     AlertDialog(

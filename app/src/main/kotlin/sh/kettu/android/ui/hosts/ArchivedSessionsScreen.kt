@@ -150,7 +150,7 @@ fun ArchivedSessionsRedesignScreen(
     var agentMenuOpen by remember { mutableStateOf(false) }
 
     val searchWords = remember(query) { ArchivedSessionsModel.queryWords(query) }
-    val ownerIndex = hostState.projectOwnerIndex
+    val ownerIndex = remember(hostState.projects) { hostState.projectOwnerIndex }
     val shown = remember(allArchived, projectFilter, agentFilter, query, ownerIndex, hostState.projects, hostState.agents) {
         ArchivedSessionsModel.filter(
             sessions = allArchived,

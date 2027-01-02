@@ -384,6 +384,16 @@ object HostFolderPath {
             }
         }
 
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is ProjectOwnerIndex) return false
+            return activeOwnerByKey == other.activeOwnerByKey &&
+                archivedOwnerByKey == other.archivedOwnerByKey
+        }
+
+        override fun hashCode(): Int =
+            31 * activeOwnerByKey.hashCode() + archivedOwnerByKey.hashCode()
+
         companion object {
             fun from(projects: List<Project>): ProjectOwnerIndex {
                 if (projects.isEmpty()) return ProjectOwnerIndex(emptyMap(), emptyMap())

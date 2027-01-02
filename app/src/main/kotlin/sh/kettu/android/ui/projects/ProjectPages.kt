@@ -393,17 +393,19 @@ fun ProjectPageScreen(
     }
     val hasTitleMenu = hasProjectSwitcherMenu(switcherChoices, activePath, project)
 
+    val ownerIndex = remember(hostState.projects) { hostState.projectOwnerIndex }
+
     // 仅当本项目内确实存在活跃 Bot 工作会话时才跨主机匹配所属 Bot，避免常态订阅全主机状态
-    val activeBotSessions = remember(activePath, canonicalPath, hostState.sessions, hostState.projectOwnerIndex) {
+    val activeBotSessions = remember(activePath, canonicalPath, hostState.sessions, ownerIndex) {
         val path = canonicalPath ?: activePath ?: return@remember emptyList()
-        val targetKey = hostState.projectOwnerIndex.resolveTargetKey(path)
+        val targetKey = ownerIndex.resolveTargetKey(path)
         hostState.sessions
             .filter { s ->
                 s.isBotWork &&
                     s.archivedAt == null &&
                     (s.isWorking || s.isWaitingUser) &&
                     !s.scratch &&
-                    hostState.projectOwnerIndex.resolveSessionKey(s.projectPath, s.projectOwner) == targetKey
+                    ownerIndex.resolveSessionKey(s.projectPath, s.projectOwner) == targetKey
             }
             .sortedByDescending { it.updatedAt }
     }
@@ -454,7 +456,7 @@ fun ProjectPageScreen(
         )
     }
 
-    val archivedCount = remember(hostState.archivedSessions, hostState.projectOwnerIndex, activePath, displayProject, currentItem) {
+    val archivedCount = remember(hostState.archivedSessions, ownerIndex, activePath, displayProject, currentItem) {
         val currentPath = activePath
         when {
             currentPath == null -> hostState.archivedSessions.count { it.scratch }
@@ -462,7 +464,7 @@ fun ProjectPageScreen(
             else -> ArchivedSessionsModel.countForProject(
                 sessions = hostState.archivedSessions,
                 project = ArchivedProjectFilter.Project(currentPath),
-                ownerIndex = hostState.projectOwnerIndex,
+                ownerIndex = ownerIndex,
             )
         }
     }
